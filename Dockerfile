@@ -2,14 +2,14 @@
 # - Pinned slim base, no build toolchain in the final image (attack-surface ↓)
 # - Runs as a non-root, non-privileged user (NIST 800-53 AC-6, CM-7)
 # - No secrets baked in; all config via environment / mounted secrets
-FROM python:3.12-slim AS build
+FROM python:3.14-slim AS build
 WORKDIR /build
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-FROM python:3.12-slim AS runtime
+FROM python:3.14-slim AS runtime
 # Fonts so the sample-label generator renders (dev convenience; harmless in prod).
 RUN apt-get update && apt-get install -y --no-install-recommends fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
