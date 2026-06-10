@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TTB Label Verifier</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<a href="#main" class="skip-link">Skip to content</a>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="seal" aria-hidden="true">TTB</div>
+      <div class="brand-text">
+        <h1>Label Verifier</h1>
+        <p class="subtitle">Check label artwork against the application — in seconds.</p>
+      </div>
+    </div>
+    <div class="header-status" id="header-status" title="Service status">
+      <span class="dot" id="status-dot"></span><span id="status-label">Checking…</span>
+    </div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Verification mode">
+  <div class="tabs-inner">
+    <button id="tab-single" class="tab active" role="tab" aria-selected="true" aria-controls="panel-single" tabindex="0">
+      <span class="tab-icon" aria-hidden="true">📄</span> Check One Label
+    </button>
+    <button id="tab-batch" class="tab" role="tab" aria-selected="false" aria-controls="panel-batch" tabindex="-1">
+      <span class="tab-icon" aria-hidden="true">🗂️</span> Check Many Labels
+    </button>
+    <button id="tab-insights" class="tab" role="tab" aria-selected="false" aria-controls="panel-insights" tabindex="-1">
+      <span class="tab-icon" aria-hidden="true">📊</span> Insights
+    </button>
+  </div>
+</nav>
+
+<main id="main">
+  <!-- ============ SINGLE ============ -->
+  <section id="panel-single" class="panel" role="tabpanel" aria-labelledby="tab-single">
+    <div class="try-bar" id="try-bar">
+      <span class="try-label">New here? Try a sample label:</span>
+      <span id="sample-buttons" class="sample-buttons"></span>
+    </div>
+
+    <div class="columns">
+      <div class="card">
+        <div class="card-head"><span class="step-num">1</span><h2>Label Image</h2></div>
+        <label id="drop-single" class="dropzone" for="file-single">
+          <span class="drop-icon" aria-hidden="true">📷</span>
+          <span class="drop-text">Click to choose a label image<br><small>or drag &amp; drop it here</small></span>
+          <img id="preview-single" class="preview" alt="Selected label preview" hidden>
+        </label>
+        <input type="file" id="file-single" accept="image/*" hidden>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><span class="step-num">2</span><h2>Application Details</h2></div>
+        <form id="form-single">
+          <label class="field">Brand Name <span class="req">required</span>
+            <input name="brand_name" required placeholder="e.g. OLD TOM DISTILLERY" autocomplete="off">
+          </label>
+          <label class="field">Class / Type
+            <input name="class_type" placeholder="e.g. Kentucky Straight Bourbon Whiskey" autocomplete="off">
+          </label>
+          <div class="field-row">
+            <label class="field">Alcohol Content
+              <input name="alcohol_content" placeholder="e.g. 45% Alc./Vol." autocomplete="off">
+            </label>
+            <label class="field">Net Contents
+              <input name="net_contents" placeholder="e.g. 750 mL" autocomplete="off">
+            </label>
+          </div>
+          <label class="field" for="upc-single">UPC / Barcode <span class="opt">optional</span>
+            <div class="upc-row">
+              <input id="upc-single" name="upc" placeholder="e.g. 0 12345 67890 5" autocomplete="off"
+                     inputmode="numeric">
+              <button type="button" id="btn-scan" class="scan-button" title="Scan a barcode with your camera">
+                <span aria-hidden="true">📷</span> Scan
+              </button>
+            </div>
+            <span class="upc-hint" id="upc-hint">Cross-checked against the barcode printed on the label.</span>
+          </label>
+          <div id="scanner" class="scanner" hidden>
+            <video id="scan-video" playsinline muted></video>
+            <div class="scan-controls">
+              <span id="scan-msg" class="scan-msg">Point the camera at the barcode…</span>
+              <button type="button" id="scan-capture" class="small-button" hidden>Capture</button>
+              <button type="button" id="scan-cancel" class="small-button">Cancel</button>
+            </div>
+          </div>
+          <div class="button-row">
+            <button type="submit" id="btn-single" class="big-button">
+              <span class="btn-label">Check This Label</span>
+              <span class="spinner" hidden aria-hidden="true"></span>
+            </button>
+            <button type="button" id="btn-reset-single" class="ghost-button" hidden>Check another</button>
+          </div>
+          <p class="hint">Tip: press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to check.</p>
+        </form>
+      </div>
+    </div>
+
+    <div id="status-single" class="status" role="status" aria-live="polite" hidden></div>
+    <div id="results-single" class="results" hidden></div>
+  </section>
+
+  <!-- ============ BATCH ============ -->
+  <section id="panel-batch" class="panel" role="tabpanel" aria-labelledby="tab-batch" hidden>
+    <div class="card">
+      <div class="card-head"><span class="step-num">1</span><h2>Choose Label Images</h2></div>
+      <label id="drop-batch" class="dropzone" for="file-batch">
+        <span class="drop-icon" aria-hidden="true">🗂️</span>
+        <span class="drop-text">Click to choose multiple label images<br><small>or drag &amp; drop them here (up to 50)</small></span>
+      </label>
+      <input type="file" id="file-batch" accept="image/*" multiple hidden>
+    </div>
+
+    <div class="card" id="batch-data-card" hidden>
+      <div class="card-head"><span class="step-num">2</span><h2>Application Details for Each Label</h2></div>
+      <details class="csv-import">
+        <summary>Paste from a spreadsheet instead (optional)</summary>
+        <p>Columns, in order: <code>filename, brand_name, class_type, alcohol_content, net_contents, upc</code></p>
+        <textarea id="csv-input" rows="4" placeholder="old_tom_compliant.png, OLD TOM DISTILLERY, Kentucky Straight Bourbon Whiskey, 45% Alc./Vol., 750 mL, 012345678905"></textarea>
+        <button type="button" id="btn-csv" class="small-button">Fill the table below</button>
+      </details>
+      <div class="table-wrap">
+        <table id="batch-table">
+          <thead>
+            <tr><th>File</th><th>Brand Name <span class="req">required</span></th><th>Class / Type</th><th>Alcohol</th><th>Net Contents</th><th>UPC</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <button type="button" id="btn-batch" class="big-button">
+        <span class="btn-label">Check All Labels</span>
+        <span class="spinner" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div id="status-batch" class="status" role="status" aria-live="polite" hidden></div>
+    <div id="results-batch" class="results" hidden></div>
+  </section>
+
+  <!-- ============ INSIGHTS ============ -->
+  <section id="panel-insights" class="panel" role="tabpanel" aria-labelledby="tab-insights" hidden>
+    <div class="card">
+      <div class="card-head"><span class="step-num">📊</span><h2>Compliance Insights</h2></div>
+      <p class="hint">Aggregate, anonymized trends across the labels checked this session — plus an AI-written summary for leadership. No brand names or label content are stored.</p>
+      <button type="button" id="btn-insights" class="big-button">
+        <span class="btn-label">Load Insights</span>
+        <span class="spinner" hidden aria-hidden="true"></span>
+      </button>
+    </div>
+    <div id="status-insights" class="status" role="status" aria-live="polite" hidden></div>
+    <div id="results-insights" class="results" hidden></div>
+  </section>
+</main>
+
+<footer>
+  <p>Prototype for the TTB Compliance Division. Results assist agents and are not final determinations.</p>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

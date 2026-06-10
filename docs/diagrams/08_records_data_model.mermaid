@@ -1,0 +1,10 @@
+%% Opt-in determination-record persistence: data flow + retention (off by default).
+flowchart LR
+    V[verify result] --> GATE{RECORDS_BACKEND}
+    GATE -->|none default| DROP([nothing persisted<br/>system stays PII-free])
+    GATE -->|sqlite / postgres| SAVE[RecordStore.save]
+    SAVE --> DB[(Approved managed DB<br/>encrypted at rest KMS/FIPS<br/>private subnet · TLS)]
+    SAVE --> PURGE[retention purge<br/>delete older than N days]
+    DB --> API["/api/records/id<br/>auth-gated AC-3"]
+    API --> AGENT([Agent / auditor<br/>reproduce a determination])
+    GOV[PIA / SORN / NARA schedule<br/>completed before go-live] -.governs.-> GATE

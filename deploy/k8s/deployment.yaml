@@ -1,0 +1,76 @@
+# Kubernetes Deployment hardened to the Restricted Pod Security Standard.
+# Maps to NIST 800-53: AC-6 (least privilege), CM-7 (least functionality),
+# SC-39 (process isolation), SC-7 (boundary). Works on EKS (AWS GovCloud),
+# AKS (Azure Government), and GKE — it is plain upstream Kubernetes.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ttb-label-verifier
+  labels: { app: ttb-label-verifier }
+spec:
+  replicas: 2                       # HA; rate limiting should move to gateway/Redis at >1 replica
+  selector:
+    matchLabels: { app: ttb-label-verifier }
+  template:
+    metadata:
+      labels: { app: ttb-label-verifier }
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        fsGroup: 10001
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: verifier
+          image: REGISTRY/ttb-label-verifier:1.1.0   # pin by digest in prod
+          imagePullPolicy: IfNotPresent
+          ports: [{ containerPort: 8000 }]
+          envFrom:
+            - configMapRef: { name: ttb-verifier-config }
+          env:
+            - name: ANTHROPIC_API_KEY
+              valueFrom: { secretKeyRef: { name: ttb-verifier-secrets, key: anthropic-api-key } }
+            - name: API_TOKENS
+              valueFrom: { secretKeyRef: { name: ttb-verifier-secrets, key: api-tokens } }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits:   { cpu: "1000m", memory: "512Mi" }
+          volumeMounts:
+            - { name: tmp, mountPath: /tmp }
+          livenessProbe:
+            httpGet: { path: /api/health, port: 8000 }
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          readinessProbe:
+            httpGet: { path: /api/health, port: 8000 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+      volumes:
+        - { name: tmp, emptyDir: {} }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ttb-label-verifier
+spec:
+  selector: { app: ttb-label-verifier }
+  ports: [{ port: 80, targetPort: 8000 }]
+  type: ClusterIP                   # never expose directly; front with gateway/ingress + TLS
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ttb-verifier-config
+data:
+  DEPLOYMENT_ENV: "production"
+  EXTRACTOR: "claude"
+  REQUIRE_AUTH: "true"
+  RATE_LIMIT_ENABLED: "true"
+  AUDIT_LOG_ENABLED: "true"
+  ENABLE_HSTS: "true"
+  CORS_ALLOW_ORIGINS: ""

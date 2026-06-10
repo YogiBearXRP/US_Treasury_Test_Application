@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ttb-label-verifier"
+version = "1.2.0"
+description = "AI-powered alcohol beverage label compliance verification (TTB prototype)."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "Proprietary — prototype for evaluation" }
+authors = [{ name = "James Ryckman" }]
+dependencies = [
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "python-multipart==0.0.20",
+    "anthropic==0.43.0",
+    "Pillow==11.1.0",
+    "zxing-cpp==3.0.0",
+    "pydantic==2.10.4",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.4", "httpx==0.28.1"]
+# Production federal backends (see COMPLIANCE.md / deploy/DEPLOYMENT.md)
+cloud = ["redis==5.2.1", "boto3==1.35.90"]
+
+[project.scripts]
+# `ttb-verifier` launches the API (after `pip install -e .`)
+ttb-verifier = "app.cli:main"
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.setuptools.package-data]
+app = ["static/*", "static/samples/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"

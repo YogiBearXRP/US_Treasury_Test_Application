@@ -1,0 +1,4 @@
+# Optional backends for production federal deployment (not needed for the
+# core app, tests, or demo). Install with: pip install -r requirements-cloud.txt
+redis==5.2.1          # shared rate-limit store (SC-5 across replicas)
+boto3==1.35.90        # Claude via AWS Bedrock in-boundary (EXTRACTOR=bedrock)

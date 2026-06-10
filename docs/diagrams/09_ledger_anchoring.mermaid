@@ -1,0 +1,18 @@
+%% Tamper-evident anchoring + verification (hashes only, never PII). Opt-in.
+flowchart TD
+    V[verify result] --> PB[canonical determination payload<br/>verdicts · CFR refs · timing]
+    PB --> H[SHA-256 hash]
+    PB --> RDB[(Off-chain record DB<br/>deletable · retention-bounded)]
+    H --> LG{LEDGER_BACKEND}
+    LG -->|none default| OFF([no anchor])
+    LG -->|local / QLDB / Fabric| AN[append entry<br/>links to prev entry hash]
+    AN --> CHAIN[(Append-only ledger<br/>hash + metadata only<br/>NO PII)]
+
+    subgraph VERIFY[Later: prove a determination is unaltered]
+      R2[re-fetch off-chain record] --> H2[re-hash]
+      H2 --> CMP{hash == anchored hash<br/>AND chain intact?}
+      CHAIN -.anchored hash.-> CMP
+      CMP -->|yes| OK([verified ✓<br/>unaltered since decision])
+      CMP -->|no| BAD([tamper detected ✗])
+    end
+    RDB -.-> R2

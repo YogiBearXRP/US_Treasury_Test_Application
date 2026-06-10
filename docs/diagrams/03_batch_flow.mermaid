@@ -1,0 +1,17 @@
+%% Batch path: bounded-concurrency fan-out with per-file isolation.
+flowchart TD
+    A(["POST /api/verify-batch<br/>images plus applications JSON"]) --> B{count ≤ MAX_BATCH_SIZE?}
+    B -->|no| B1([400])
+    B -->|yes| C{applications valid JSON object?}
+    C -->|no| C1([400])
+    C -->|yes| D["asyncio.gather over files<br/>Semaphore = BATCH_CONCURRENCY"]
+    D --> E[per file: process]
+    E --> F{app data present?}
+    F -->|no| FE["item ok=false<br/>error, isolated"]
+    F -->|yes| G["read plus verify under semaphore<br/>memory bounded"]
+    G -->|ExtractionError| GE["item ok=false<br/>error, isolated"]
+    G -->|success| GS["item ok=true<br/>VerificationResult"]
+    FE --> H[collect results]
+    GE --> H
+    GS --> H
+    H --> I(["JSON array → summary pills plus table"])

@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+.env
+.pytest_cache/
+pytest-cache-files-*/
+.DS_Store
+*.egg-info/
+test_labels/
+
+# keep bundled demo samples (not the generated test_labels/)
+!app/static/samples/
+
+test_labels_hard/
+
+server.log
+*.log

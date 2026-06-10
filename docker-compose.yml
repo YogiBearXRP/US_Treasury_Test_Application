@@ -1,0 +1,26 @@
+# Local / single-host deployment. For production use the k8s manifests.
+services:
+  verifier:
+    build: .
+    image: ttb-label-verifier:latest
+    ports:
+      - "8000:8000"
+    environment:
+      DEPLOYMENT_ENV: production
+      EXTRACTOR: ${EXTRACTOR:-claude}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set in your shell or .env}
+      REQUIRE_AUTH: ${REQUIRE_AUTH:-true}
+      API_TOKENS: ${API_TOKENS:?provide at least one bearer token}
+      RATE_LIMIT_ENABLED: "true"
+      AUDIT_LOG_ENABLED: "true"
+      ENABLE_HSTS: "true"
+    read_only: true                 # immutable root FS (CM-7, SC-39)
+    tmpfs: [/tmp]
+    cap_drop: ["ALL"]               # drop all Linux capabilities (AC-6)
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/api/health').status==200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -1,0 +1,21 @@
+# Zero Trust default-deny network policy (NIST 800-53 SC-7, AC-4; OMB M-22-09
+# "Networks" pillar). Denies all ingress/egress, then allows only:
+#  - ingress from the ingress-gateway namespace,
+#  - egress to DNS and to HTTPS (for the Anthropic API; in a fully air-gapped
+#    enclave this egress is removed and an in-boundary model is used instead).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ttb-verifier-default-deny
+spec:
+  podSelector: { matchLabels: { app: ttb-label-verifier } }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { role: ingress-gateway } }
+      ports: [{ port: 8000, protocol: TCP }]
+  egress:
+    - to: []
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    - to: []
+      ports: [{ port: 443, protocol: TCP }]

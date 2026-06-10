@@ -1,0 +1,52 @@
+%% How the verification engine decides each field and the overall verdict.
+flowchart TD
+    S([verify application, extracted]) --> BN[Brand name<br/>compare_text_field]
+    S --> CT[Class/type<br/>compare_text_field · optional]
+    S --> AB[Alcohol content<br/>compare_alcohol_content]
+    S --> NC[Net contents<br/>compare_net_contents]
+    S --> UPCQ{Application UPC provided?}
+    UPCQ -->|yes| BCK[Barcode<br/>compare_barcode]
+    UPCQ -->|no| SKIP[barcode NOT_CHECKED<br/>not surfaced]
+    S --> GW[Government warning<br/>check_government_warning]
+
+    subgraph TEXT[compare_text_field logic]
+        T1{Exact match?} -->|yes| TM[MATCH]
+        T1 -->|no| T2{Same ignoring<br/>case/punctuation?}
+        T2 -->|yes| TMc[MATCH + note<br/>STONE'S THROW = Stone's Throw]
+        T2 -->|no| T3{Similarity ≥ 85%?}
+        T3 -->|yes| TR[NEEDS_REVIEW]
+        T3 -->|no| TX[MISMATCH]
+    end
+    BN --> TEXT
+
+    subgraph BAR[compare_barcode logic]
+        B1{App UPC parses?} -->|no| BRV[NEEDS_REVIEW]
+        B1 -->|yes| B2{Label barcode read?}
+        B2 -->|no| BMI[MISSING]
+        B2 -->|yes| B3{UPC equivalent<br/>UPC-A / EAN-13?}
+        B3 -->|yes| BMA[MATCH<br/>+ note if check digit invalid]
+        B3 -->|no| BMX[MISMATCH]
+    end
+    BCK --> BAR
+
+    subgraph WARN[Government warning - strict 27 CFR 16.21]
+        W1{Present?} -->|no| WM[MISSING]
+        W1 -->|yes| W2{Prefix in ALL CAPS?}
+        W2 -->|no| WX1[MISMATCH<br/>caps issue]
+        W2 -->|yes| W3{Body word-for-word?}
+        W3 -->|no| WX2[MISMATCH<br/>point to first wrong word]
+        W3 -->|yes| WMa[MATCH]
+    end
+    GW --> WARN
+
+    BN --> AGG[Aggregate]
+    CT --> AGG
+    AB --> AGG
+    NC --> AGG
+    BCK --> AGG
+    GW --> AGG
+    AGG --> O1{Any MISMATCH<br/>or warning MISSING?}
+    O1 -->|yes| FAIL([overall = FAIL])
+    O1 -->|no| O2{Any MISSING /<br/>NEEDS_REVIEW /<br/>illegible?}
+    O2 -->|yes| REV([overall = NEEDS_REVIEW])
+    O2 -->|no| PASS([overall = PASS · NOT_CHECKED ignored])

@@ -1,0 +1,35 @@
+%% Single-label request: end-to-end data flow through the Zero Trust layers,
+%% including the optional in-boundary model, barcode cross-check, and record/ledger.
+flowchart TD
+    A([Agent uploads label image + application fields incl. optional UPC]) --> B[Browser SPA<br/>static/app.js]
+    B -->|POST /api/verify multipart| C{{Agency API Gateway<br/>TLS · WAF · SSO/mTLS}}
+    C --> D[SecurityHeaders middleware<br/>CSP · HSTS]
+    D --> E[RateLimit middleware<br/>SC-5 · memory or Redis]
+    E --> F[Audit middleware<br/>request-id + principal]
+    F --> G{require_token<br/>AC-3 / IA-2 defense-in-depth}
+    G -->|missing/invalid| G1([401 / 403])
+    G -->|ok or auth disabled| H[verify_label handler]
+    H --> I[_validate_upload<br/>type · size SI-10]
+    I -->|invalid| I1([400])
+    I --> J[get_extractor]
+    J --> K{EXTRACTOR}
+    K -->|claude| L[Claude vision API<br/>downscale ≤1568px]
+    K -->|bedrock| LB[Claude via AWS Bedrock<br/>in-boundary · no public egress]
+    K -->|mock| M[Mock extractor<br/>offline ground truth]
+    L --> N[ExtractedLabel]
+    LB --> N
+    M --> N
+    N --> BC{UPC provided<br/>and not already read?}
+    BC -->|yes| DEC[decode_barcode<br/>zxing-cpp 1-D decoder]
+    BC -->|no| O
+    DEC --> O[verify - pure engine]
+    O --> AN[record metadata<br/>analytics · AU-3 safe]
+    AN --> RC{RECORDS_BACKEND}
+    RC -->|none default| LGR
+    RC -->|sqlite / postgres| DB[(persist determination<br/>retention-bounded)]
+    DB --> LGR{LEDGER_BACKEND}
+    LGR -->|local / QLDB / Fabric| ANCH[anchor SHA-256<br/>tamper-evident]
+    LGR -->|none| P
+    ANCH --> P([JSON response → result cards · record export])
+    L -.timeout/api error.-> R([422 user-safe message])
+    LB -.timeout/api error.-> R

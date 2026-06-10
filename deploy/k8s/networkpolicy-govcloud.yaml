@@ -1,0 +1,24 @@
+# Air-gapped / in-boundary variant (use INSTEAD of networkpolicy.yaml when the
+# model runs inside the boundary via AWS Bedrock). There is NO public HTTPS
+# egress: inference goes to the in-VPC Bedrock interface endpoint (PrivateLink),
+# so commercial-cloud egress is removed entirely (OMB M-22-09 networks pillar,
+# NIST 800-53 SC-7/AC-4). Replace the CIDR with your Bedrock VPC-endpoint subnet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ttb-verifier-default-deny-govcloud
+spec:
+  podSelector: { matchLabels: { app: ttb-label-verifier } }
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector: { matchLabels: { role: ingress-gateway } }
+      ports: [{ port: 8000, protocol: TCP }]
+  egress:
+    # DNS only
+    - to: []
+      ports: [{ port: 53, protocol: UDP }, { port: 53, protocol: TCP }]
+    # In-VPC Bedrock interface endpoint (PrivateLink) — NOT the public internet.
+    - to:
+        - ipBlock: { cidr: 10.0.0.0/16 }   # <-- set to your Bedrock VPC-endpoint subnet
+      ports: [{ port: 443, protocol: TCP }]

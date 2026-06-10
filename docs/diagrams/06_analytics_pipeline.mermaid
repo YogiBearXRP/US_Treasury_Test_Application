@@ -1,0 +1,16 @@
+%% AI-powered analytics: outcomes become compliance intelligence (metadata only).
+flowchart LR
+    V[verify - each label] -->|metadata only| REC[analytics.store.record<br/>verdict · field verdicts<br/>class · time · ts]
+    REC --> MEM[(Bounded in-memory<br/>window)]
+    REC -.structured metric line.-> LAKE[(Agency log / BI pipeline<br/>data lake · dashboard)]
+
+    MEM --> SUM["/api/analytics/summary<br/>throughput · per-field problem rate<br/>latency · time saved"]
+    SUM --> AI{{"/api/analytics/insight<br/>Claude writes the briefing"}}
+    AI --> DIR([Director-ready<br/>plain-language memo])
+    SUM --> DASH([Dashboard / BI view])
+
+    LAKE -.roadmap.-> PRED[Anomaly detection ·<br/>filer rework reports ·<br/>workload forecast]
+    PRED -.feedback.-> RULES[Suggested new<br/>verification rules]
+    RULES -.-> V
+
+    NOTE[No PII: never brand text,<br/>values, or images] -.guards.-> REC

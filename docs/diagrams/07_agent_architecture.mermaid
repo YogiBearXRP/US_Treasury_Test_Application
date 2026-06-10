@@ -1,0 +1,33 @@
+%% How an agentic version of the workflow could be built. Each agent is a
+%% bounded, single-responsibility AI worker coordinated by an orchestrator,
+%% with a human compliance agent kept in the loop on every consequential call.
+flowchart TB
+    subgraph INTAKE[Intake]
+      Q([Application + label image<br/>single or 300-label batch])
+    end
+    Q --> ORCH{{Orchestrator agent<br/>routes · retries · enforces SLA}}
+
+    subgraph WORKERS[Specialist agents - bounded tools]
+      IQ[Image-Quality agent<br/>glare/angle/blur → de-skew<br/>or request better photo]
+      EX[Extraction agent<br/>vision → structured fields]
+      VR[Verification agent<br/>rules engine + judgment<br/>per-field verdicts]
+      RG[Regulation agent<br/>retrieves current 27 CFR rules<br/>RAG over TTB guidance]
+      CORR[Correction-drafting agent<br/>writes precise filer notice]
+    end
+
+    ORCH --> IQ
+    IQ -->|legible| EX
+    IQ -->|too poor| HUMAN
+    EX --> VR
+    RG -.grounds.-> VR
+    VR -->|pass| ORCH
+    VR -->|fail| CORR
+    VR -->|ambiguous| HUMAN([Human compliance agent<br/>final determination])
+    CORR --> HUMAN
+
+    ORCH --> INS[Insights agent<br/>aggregates outcomes →<br/>leadership briefing]
+    HUMAN -->|decision logged| AUD[(Audit + metrics<br/>metadata only)]
+    AUD --> INS
+
+    GUARD[Guardrails: auth · rate limit · no PII ·<br/>human-in-the-loop · full audit trail]
+    GUARD -.governs.-> ORCH

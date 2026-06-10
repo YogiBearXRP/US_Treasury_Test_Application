@@ -1,0 +1,21 @@
+%% Production Zero Trust deployment topology (OMB M-22-09): shared rate-limit
+%% store, in-boundary model, opt-in records DB, and tamper-evident ledger.
+flowchart LR
+    U([Compliance agent<br/>managed device]) -->|HTTPS| GW[Agency API Gateway / Ingress<br/>TLS · WAF · SSO+MFA · mTLS]
+    GW -->|authenticated + principal header| NS
+
+    subgraph NS[Kubernetes namespace - default-deny NetworkPolicy]
+        SVC[Service ClusterIP :80] --> POD1[verifier pod 1<br/>non-root · read-only FS<br/>caps dropped · seccomp]
+        SVC --> POD2[verifier pod 2<br/>non-root · read-only FS<br/>caps dropped · seccomp]
+        POD1 -.shared limits.-> REDIS[(Redis<br/>rate-limit store SC-5)]
+        POD2 -.shared limits.-> REDIS
+    end
+
+    POD1 -->|egress :443 in-VPC only| MODEL[(FedRAMP-authorized model<br/>Bedrock GovCloud · PrivateLink)]
+    POD2 --> MODEL
+    POD1 -->|TLS · private subnet| DB[(Approved managed DB<br/>RDS/Aurora Postgres<br/>KMS-FIPS · opt-in)]
+    POD2 --> DB
+    POD1 -->|hash only| LED[(Verifiable ledger<br/>QLDB / Fabric<br/>tamper-evident · no PII)]
+    POD2 --> LED
+    POD1 -.stdout JSON audit.-> LOG[(Agency log pipeline<br/>AU-2/AU-3 · monitoring)]
+    SEC[(Secret store<br/>KMS / Key Vault)] -.injected at deploy.-> NS

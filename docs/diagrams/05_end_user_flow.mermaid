@@ -1,0 +1,19 @@
+%% End-user (compliance agent) journey, single-label and batch.
+flowchart TD
+    START([Agent opens tool]) --> TAB{Which task?}
+    TAB -->|one label| S1[Drop label image<br/>thumbnail confirms]
+    S1 --> S2[Type application fields<br/>brand required]
+    S2 --> S3[Click Check This Label]
+    S3 --> S4[Spinner · result in seconds]
+    S4 --> S5[Verdict banner<br/>Pass / Fail / Needs Review]
+    S5 --> S6[Per-field cards<br/>app vs label compare]
+    S6 --> ACT{Agent decision}
+    ACT -->|all good| AP[Approve]
+    ACT -->|specific issue| RJ[Send filer precise correction]
+
+    TAB -->|many labels| B1[Select many images]
+    B1 --> B2[Fill per-file table<br/>or paste spreadsheet]
+    B2 --> B3[Click Check All]
+    B3 --> B4[Summary strip<br/>passed / failed / review]
+    B4 --> B5[Triage the reds only]
+    B5 --> ACT
