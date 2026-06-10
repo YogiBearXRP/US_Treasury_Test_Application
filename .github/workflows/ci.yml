@@ -44,7 +44,7 @@ jobs:
         run: docker build -t ttb-label-verifier:ci .
       # Fails the build on HIGH/CRITICAL OS or library CVEs (RA-5 / SA-11).
       - name: Trivy scan (fail on HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ttb-label-verifier:ci
           format: table
@@ -52,7 +52,7 @@ jobs:
           ignore-unfixed: true
           severity: HIGH,CRITICAL
       - name: Trivy SBOM (CycloneDX artifact)
-        uses: aquasecurity/trivy-action@0.28.0
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ttb-label-verifier:ci
           format: cyclonedx
