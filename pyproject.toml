@@ -23,7 +23,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest==8.3.4", "httpx==0.28.1"]
 # Production federal backends (see COMPLIANCE.md / deploy/DEPLOYMENT.md)
-cloud = ["redis==5.2.1", "boto3==1.35.90"]
+cloud = ["redis==8.0.0", "boto3==1.35.90"]
 
 [project.scripts]
 # `ttb-verifier` launches the API (after `pip install -e .`)
